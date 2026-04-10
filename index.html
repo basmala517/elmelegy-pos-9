@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام المليجي المالي - بسملة محمد</title>
+    <style>
+        :root { --primary: #0f172a; --accent: #2563eb; --success: #22c55e; --danger: #ef4444; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; padding-bottom: 80px; direction: rtl; color: #334155; }
+        header { background: var(--primary); color: white; padding: 20px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .screen { display: none; padding: 15px; animation: fadeIn 0.4s; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 15px; }
+        .card-title { font-weight: bold; margin-bottom: 15px; color: var(--primary); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .stat-card { background: white; padding: 15px; border-radius: 12px; text-align: center; border: 1px solid #e2e8f0; }
+        .stat-card label { display: block; font-size: 11px; color: #64748b; margin-bottom: 5px; }
+        .stat-card b { font-size: 16px; }
+        input, select { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+        .btn { border: none; padding: 14px; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; width: 100%; font-size: 14px; transition: 0.2s; }
+        .btn-success { background: var(--success); } .btn-danger { background: var(--danger); } .btn-blue { background: var(--accent); }
+        .btn-wa { background: #25d366; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; background: white; }
+        th, td { padding: 12px; border: 1px solid #edf2f7; text-align: center; }
+        th { background: #f8fafc; }
+        nav { position: fixed; bottom: 0; width: 100%; background: white; display: flex; border-top: 1px solid #e2e8f0; z-index: 1000; }
+        .nav-item { flex: 1; padding: 15px 5px; text-align: center; cursor: pointer; color: #64748b; font-size: 11px; }
+        .nav-item.active { color: var(--accent); background: #f0f7ff; border-top: 3px solid var(--accent); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<header>
+    <b>🏛️ المركز المالي للمليجي</b><br>
+    <small>بإشراف المبرمجة: بسملة محمد</small>
+</header>
+
+<main>
+    <div id="scr-cash" class="screen active">
+        <div class="card" style="background: var(--primary); color: white; text-align: center; padding: 25px;">
+            <label style="color: #94a3b8;">صافي أرباح الخزنة</label>
+            <h1 id="net-balance" style="margin: 10px 0; font-size: 36px;">0.00</h1>
+            <div id="status-text" style="font-size: 12px; color: #4ade80;">الحسابات منضبطة ✅</div>
+        </div>
+
+        <div class="stat-grid">
+            <div class="stat-card"><label>إجمالي الإيرادات</label><b id="total-in" style="color:var(--success)">0.00</b></div>
+            <div class="stat-card"><label>إجمالي المصروفات</label><b id="total-out" style="color:var(--danger)">0.00</b></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">💵 حركة نقدية جديدة</div>
+            <input type="text" id="cash-note" placeholder="البيان (بيع، إيجار، مشتريات...)">
+            <input type="number" id="cash-amt" placeholder="المبلغ">
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-success" onclick="addMovement('in')">وارد (+)</button>
+                <button class="btn btn-danger" onclick="addMovement('out')">منصرف (-)</button>
+            </div>
+            <button class="btn btn-wa" onclick="sendWhatsAppReport()">📤 إرسال التقرير للواتساب</button>
+        </div>
+    </div>
+
+    <div id="scr-people" class="screen">
+        <div class="stat-grid">
+            <div class="stat-card"><label>ديون لي (عند العملاء)</label><b id="total-cust" style="color:var(--accent)">0.00</b></div>
+            <div class="stat-card"><label>ديون عليّ (للموردين)</label><b id="total-supp" style="color:var(--danger)">0.00</b></div>
+        </div>
+        <div class="card">
+            <div class="card-title">👤 إضافة عميل/مورد</div>
+            <input type="text" id="p-name" placeholder="اسم الشخص">
+            <input type="number" id="p-amt" placeholder="المبلغ المستحق">
+            <select id="p-type">
+                <option value="cust">عميل (آجل/عليه فلوس)</option>
+                <option value="supp">مورد (حساب له عندي)</option>
+            </select>
+            <button class="btn btn-blue" onclick="addPerson()">حفظ في الدفتر</button>
+        </div>
+        <div class="card" style="padding:0; overflow:hidden;">
+            <table>
+                <thead><tr><th>الاسم</th><th>النوع</th><th>المبلغ</th><th>حذف</th></tr></thead>
+                <tbody id="people-list"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="scr-log" class="screen">
+        <div class="card" style="padding: 0; overflow: hidden;">
+            <div class="card-title" style="padding: 15px;">📖 السجل اليومي</div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الرصيد</th></tr></thead>
+                    <tbody id="log-list"></tbody>
+                </table>
+            </div>
+        </div>
+        <button class="btn btn-danger" style="margin-top: 15px; opacity: 0.6;" onclick="resetSystem()">تصفير الحسابات</button>
+    </div>
+</main>
+
+<nav>
+    <div class="nav-item active" onclick="showScr('cash')">💰 الخزنة</div>
+    <div class="nav-item" onclick="showScr('people')">👥 الأشخاص</div>
+    <div class="nav-item" onclick="showScr('log')">📖 السجل</div>
+</nav>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('meligy_pos_v5')) || { log: [], people: [] };
+
+    function save() { localStorage.setItem('meligy_pos_v5', JSON.stringify(db)); refresh(); }
+
+    function showScr(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('scr-' + id).classList.add('active');
+        event.currentTarget.classList.add('active');
+        refresh();
+    }
+
+    function addMovement(type) {
+        let note = document.getElementById('cash-note').value;
+        let amt = parseFloat(document.getElementById('cash-amt').value);
+        if(!note || !amt) return alert("اكمل البيانات!");
+        let lastBal = db.log.length > 0 ? db.log[db.log.length - 1].bal : 0;
+        let newBal = type === 'in' ? lastBal + amt : lastBal - amt;
+        db.log.push({ date: new Date().toLocaleString('ar-EG', {hour:'2-digit', minute:'2-digit'}), note, type, amt, bal: newBal });
+        document.getElementById('cash-note').value = '';
+        document.getElementById('cash-amt').value = '';
+        save();
+    }
+
+    function addPerson() {
+        let name = document.getElementById('p-name').value;
+        let amt = parseFloat(document.getElementById('p-amt').value);
+        let type = document.getElementById('p-type').value;
+        if(!name || !amt) return alert("البيانات ناقصة!");
+        db.people.push({ name, amt, type });
+        document.getElementById('p-name').value = '';
+        document.getElementById('p-amt').value = '';
+        save();
+    }
+
+    function refresh() {
+        let logHtml = ""; let tIn = 0; let tOut = 0;
+        db.log.slice().reverse().forEach(i => {
+            if(i.type === 'in') tIn += i.amt; else tOut += i.amt;
+            logHtml += `<tr><td>${i.date}</td><td>${i.note}</td><td style="color:${i.type==='in'?'green':'red'}">${i.amt}</td><td>${i.bal.toFixed(2)}</td></tr>`;
+        });
+        document.getElementById('log-list').innerHTML = logHtml;
+        document.getElementById('total-in').innerText = tIn.toFixed(2);
+        document.getElementById('total-out').innerText = tOut.toFixed(2);
+        document.getElementById('net-balance').innerText = (tIn - tOut).toFixed(2);
+
+        let pHtml = ""; let tCust = 0; let tSupp = 0;
+        db.people.forEach((p, idx) => {
+            if(p.type === 'cust') tCust += p.amt; else tSupp += p.amt;
+            pHtml += `<tr><td>${p.name}</td><td>${p.type==='cust'?'عميل':'مورد'}</td><td>${p.amt}</td><td onclick="delP(${idx})">🗑️</td></tr>`;
+        });
+        document.getElementById('people-list').innerHTML = pHtml;
+        document.getElementById('total-cust').innerText = tCust.toFixed(2);
+        document.getElementById('total-supp').innerText = tSupp.toFixed(2);
+    }
+
+    function delP(i) { db.people.splice(i, 1); save(); }
+
+    function sendWhatsAppReport() {
+        let net = document.getElementById('net-balance').innerText;
+        let cust = document.getElementById('total-cust').innerText;
+        let supp = document.getElementById('total-supp').innerText;
+        let msg = `*تقرير مالي من نظام المليجي*%0A------------------%0A💰 صافي الخزنة: ${net} ج.م%0A👥 ديون العملاء: ${cust} ج.م%0A🏢 ديون الموردين: ${supp} ج.م%0A------------------%0Aإشراف المبرمجة: بسملة محمد`;
+        window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    function resetSystem() { if(confirm("مسح كل الحسابات؟")) { localStorage.clear(); location.reload(); } }
+    window.onload = refresh;
+</script>
+</body>
+</html>
